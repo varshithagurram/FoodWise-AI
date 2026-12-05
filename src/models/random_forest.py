@@ -2,8 +2,10 @@
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
-
-
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 FEATURE_COLUMNS = [
     "day_of_week",
     "is_weekend",
@@ -25,6 +27,39 @@ def train_random_forest(X_train, y_train):
         n_jobs=-1
     )
     model.fit(X_train, y_train)
+
+    print("\n--- FEATURE IMPORTANCE ---")
+
+    importance = pd.DataFrame({
+         "Feature": FEATURE_COLUMNS,
+         "Importance": model.feature_importances_
+    })
+
+    importance = importance.sort_values(
+        by="Importance",
+        ascending=False
+    )
+
+    print(importance)
+    output_path = Path(__file__).resolve().parents[2] / "data" / "processed" / "feature_importance.csv"
+
+    importance.to_csv(output_path, index=False)
+
+    print(f"Feature importance saved to: {output_path}")
+    output_dir = Path(__file__).resolve().parents[2] / "reports" / "figures"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    importance.sort_values("Importance").plot(
+        x="Feature",
+        y="Importance",
+        kind="barh",
+        legend=False,
+        title="Random Forest - Feature Importance"
+)
+
+    plt.tight_layout()
+    plt.savefig(output_dir / "feature_importance.png", dpi=300)
+    plt.close()
     return model
 
 
