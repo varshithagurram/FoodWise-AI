@@ -14,6 +14,7 @@ from src.models.random_forest import (
     forecast_28_days,
     evaluate_model
 )
+from src.inventory.inventory_analysis import calculate_inventory_metrics
 FEATURE_COLUMNS = [
     "day_of_week",
     "is_weekend",
@@ -97,6 +98,23 @@ def prepare_data():
     )
 
     evaluate_model(rf_results)
+    print("\nGenerating Inventory Insights...")
+
+    inventory_results = calculate_inventory_metrics(rf_results)
+
+    print("\n--- INVENTORY ANALYSIS ---")
+    print(inventory_results.head(10))
+    inventory_results.to_csv(
+    PROCESSED_DATA_DIR / "inventory_analysis.csv",
+    index=False
+)
+    print("\n--- INVENTORY STATUS SUMMARY ---")
+
+    print(
+    inventory_results["inventory_status"]
+    .value_counts()
+)
+    print("\nInventory analysis saved successfully!")
     return X_train, y_train, y_validation
 
 
