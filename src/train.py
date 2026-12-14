@@ -98,6 +98,29 @@ def prepare_data():
     )
 
     evaluate_model(rf_results)
+    model_metrics = pd.DataFrame([
+    {
+        "Model": "Baseline",
+        "MAE": (baseline_results["actual"] - baseline_results["prediction"]).abs().mean(),
+        "RMSE": ((baseline_results["actual"] - baseline_results["prediction"]) ** 2).mean() ** 0.5
+    },
+    {
+        "Model": "Random Forest",
+        "MAE": (rf_results["actual"] - rf_results["prediction"]).abs().mean(),
+        "RMSE": ((rf_results["actual"] - rf_results["prediction"]) ** 2).mean() ** 0.5
+    }
+])
+
+    model_metrics.to_csv(
+    PROCESSED_DATA_DIR / "model_metrics.csv",
+    index=False
+)
+    rf_results.to_csv(
+    PROCESSED_DATA_DIR / "sales_forecast.csv",
+    index=False
+)
+
+    print("\nSales forecast saved successfully!")
     print("\nGenerating Inventory Insights...")
 
     inventory_results = calculate_inventory_metrics(rf_results)
