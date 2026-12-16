@@ -11,6 +11,21 @@ FoodWise AI is a machine learning-based retail analytics project that forecasts 
 - **Interactive Dashboard:** Displays forecasts, inventory insights, and model performance using Streamlit.
 - **Feature Importance:** Identifies the most influential features in demand prediction.
 
+
+## Dashboard Preview
+
+### Dashboard Overview
+![Dashboard Overview](screenshots/dashboard_overview.png)
+
+### Model Performance
+![Model Performance](screenshots/model_performance.png)
+
+### Sales Forecast
+![Sales Forecast](screenshots/sales_forecast.png)
+
+### Feature Importance
+![Feature Importance](screenshots/feature_importance.png)
+
 ## Tech Stack
 
 - Python
