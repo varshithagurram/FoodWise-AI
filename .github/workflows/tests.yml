@@ -25,8 +25,5 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run feature engineering tests
-        run: python -m unittest src.features.test_features
-
-      - name: Run inventory tests
-        run: python -m unittest src.inventory.test_inventory
+      - name: Run all unit tests
+        run: python -m unittest discover -s src -p "test_*.py"
