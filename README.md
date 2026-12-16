@@ -80,40 +80,64 @@ FoodWise-AI/
 └── README.md
 ```
 
+
 ## How to Run
 
-1. Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/varshithagurram/FoodWise-AI.git
 cd FoodWise-AI
 ```
 
-2. Create and activate a virtual environment:
+### 2. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-Windows PowerShell:
+Activate it in Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-3. Install dependencies:
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Run the dashboard:
+### 4. Prepare the dataset
+
+Download the M5 Walmart sales forecasting dataset and place these files inside `data/raw/`:
+
+- sales_train_validation.csv
+- calendar.csv
+- sell_prices.csv
+
+### 5. Run data preprocessing
+
+```bash
+python -m src.etl.preprocess
+```
+
+### 6. Train and evaluate models
+
+```bash
+python -m src.train
+```
+
+This generates the processed data, model evaluation results, sales forecasts, and inventory analysis files.
+
+### 7. Launch the dashboard
 
 ```bash
 streamlit run app.py
 ```
 
-**Note:** The dataset and generated processed files are excluded from GitHub. You will need to obtain the source dataset and run the preprocessing and training pipeline before launching the dashboard.
+**Note:** Dataset files and generated outputs are excluded from GitHub. Run the preprocessing and training steps before launching the dashboard.
+
 
 ## Dataset
 
