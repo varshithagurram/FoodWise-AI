@@ -127,7 +127,12 @@ elif page == "Sales Forecasting":
 
         st.subheader("Forecast Data")
         st.dataframe(forecast, use_container_width=True)
-
+        st.download_button(
+    label="Download Sales Forecast",
+    data=forecast.to_csv(index=False).encode("utf-8"),
+    file_name="foodwise_sales_forecast.csv",
+    mime="text/csv"
+)
 
 elif page == "Model Performance":
 
@@ -149,7 +154,12 @@ elif page == "Model Performance":
 
         st.subheader("Model Metrics")
         st.dataframe(metrics, use_container_width=True)
-
+        st.download_button(
+    label="Download Model Metrics",
+    data=metrics.to_csv(index=False).encode("utf-8"),
+    file_name="foodwise_model_metrics.csv",
+    mime="text/csv"
+)
     st.divider()
 
     st.subheader("Feature Importance")
@@ -192,6 +202,12 @@ elif page == "Inventory Analysis":
 
         st.subheader("Inventory Details")
         st.dataframe(inventory, use_container_width=True)
+        st.download_button(
+    label="Download Inventory Report",
+    data=inventory.to_csv(index=False).encode("utf-8"),
+    file_name="foodwise_inventory_report.csv",
+    mime="text/csv"
+)
 st.divider()
 
 st.caption(
