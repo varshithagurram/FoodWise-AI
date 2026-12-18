@@ -7,7 +7,23 @@ st.set_page_config(
     page_icon="📊",
     layout="wide"
 )
+st.sidebar.title("🥗 FoodWise AI")
+st.sidebar.markdown("---")
 
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "Dashboard Overview",
+        "Sales Forecasting",
+        "Model Performance",
+        "Inventory Analysis"
+    ]
+)
+st.sidebar.markdown("---")
+st.sidebar.caption("AI-Powered Retail Intelligence")
+st.sidebar.markdown("**Project:** FoodWise AI")
+st.sidebar.markdown("**Forecast Horizon:** 28 Days")
+st.sidebar.markdown("**Model:** Random Forest")
 st.title("🥗 FoodWise AI")
 st.subheader("AI-Powered Demand Forecasting & Inventory Intelligence")
 
@@ -23,160 +39,165 @@ This dashboard provides:
 
 st.divider()
 
-st.header("Dashboard Overview")
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "processed"
 
-inventory_path = DATA_PATH / "inventory_analysis.csv"
 
-if inventory_path.exists():
+def load_data(filename, required_columns):
+    file_path = DATA_PATH / filename
+
+    if not file_path.exists():
+        st.warning(f"{filename} not found. Please run the training pipeline.")
+        return None
+
     try:
-         inventory = pd.read_csv(inventory_path)
+        data = pd.read_csv(file_path)
     except Exception as e:
-         st.error(f"Unable to load inventory data: {e}")
-         st.stop()
-    required_columns = [
-    "item_id",
-    "expected_demand",
-    "recommended_stock",
-    "simulated_current_stock",
-    "inventory_status"
-]
+        st.error(f"Unable to load {filename}: {e}")
+        return None
 
-    if not all(column in inventory.columns for column in required_columns):
-      st.error("Inventory data is missing required columns.")
-      st.stop()
-    st.success("Inventory data loaded successfully!")
+    if not all(col in data.columns for col in required_columns):
+        st.error(f"{filename} is missing required columns.")
+        return None
 
-    col1, col2, col3, col4 = st.columns(4)
+    return data
 
-    col1.metric("Total Products", len(inventory))
-    col2.metric(
-        "Understock Risk",
-        (inventory["inventory_status"] == "Understock Risk").sum()
-    )
-    col3.metric(
-        "Overstock Risk",
-        (inventory["inventory_status"] == "Overstock Risk").sum()
-    )
-    col4.metric(
-        "Balanced",
-        (inventory["inventory_status"] == "Balanced").sum()
+
+if page == "Dashboard Overview":
+
+    st.header("Dashboard Overview")
+
+    inventory = load_data(
+        "inventory_analysis.csv",
+        ["item_id", "inventory_status"]
     )
 
-    st.subheader("Inventory Risk Distribution")
+    if inventory is not None:
+        col1, col2, col3, col4 = st.columns(4)
 
-    status_counts = inventory["inventory_status"].value_counts()
+        col1.metric("Total Products", len(inventory))
+        col2.metric(
+            "Understock Risk",
+            (inventory["inventory_status"] == "Understock Risk").sum()
+        )
+        col3.metric(
+            "Overstock Risk",
+            (inventory["inventory_status"] == "Overstock Risk").sum()
+        )
+        col4.metric(
+            "Balanced",
+            (inventory["inventory_status"] == "Balanced").sum()
+        )
 
-    chart_data = pd.DataFrame({"Products": status_counts})
-    st.bar_chart(chart_data)
+    st.info("Use the sidebar to explore forecasting, model performance and inventory analysis.")
 
-    st.subheader("Inventory Details")
-    st.dataframe(inventory, use_container_width=True)
 
-else:
-    st.warning(
-        "Inventory data file not found. "
-        "Please run the training pipeline first."
+elif page == "Sales Forecasting":
+
+    st.header("28-Day Sales Forecast")
+
+    forecast = load_data(
+        "sales_forecast.csv",
+        ["item_id", "date", "actual", "prediction"]
     )
 
+    if forecast is not None:
+        forecast["date"] = pd.to_datetime(forecast["date"])
+
+        daily_forecast = forecast.groupby("date").agg(
+            Actual_Sales=("actual", "sum"),
+            Predicted_Sales=("prediction", "sum")
+        )
+
+        st.subheader("Overall Sales Forecast")
+        st.line_chart(daily_forecast)
+
+        st.subheader("Individual Product Forecast")
+
+        selected_product = st.selectbox(
+            "Select a Product",
+            forecast["item_id"].unique()
+        )
+
+        product_forecast = forecast[
+            forecast["item_id"] == selected_product
+        ].set_index("date")
+
+        st.line_chart(product_forecast[["actual", "prediction"]])
+
+        st.subheader("Forecast Data")
+        st.dataframe(forecast, use_container_width=True)
+
+
+elif page == "Model Performance":
+
+    st.header("Model Performance Comparison")
+
+    metrics = load_data(
+        "model_metrics.csv",
+        ["Model", "MAE", "RMSE"]
+    )
+
+    if metrics is not None:
+        col1, col2 = st.columns(2)
+
+        for _, row in metrics.iterrows():
+            with col1 if row["Model"] == "Baseline" else col2:
+                st.subheader(row["Model"])
+                st.metric("MAE", round(row["MAE"], 4))
+                st.metric("RMSE", round(row["RMSE"], 4))
+
+        st.subheader("Model Metrics")
+        st.dataframe(metrics, use_container_width=True)
+
+    st.divider()
+
+    st.subheader("Feature Importance")
+
+    feature_importance = load_data(
+        "feature_importance.csv",
+        ["Feature", "Importance"]
+    )
+
+    if feature_importance is not None:
+        st.bar_chart(
+            feature_importance.set_index("Feature")["Importance"]
+        )
+
+        st.dataframe(feature_importance, use_container_width=True)
+
+
+elif page == "Inventory Analysis":
+
+    st.header("Inventory Risk Analysis")
+
+    inventory = load_data(
+        "inventory_analysis.csv",
+        [
+            "item_id",
+            "expected_demand",
+            "recommended_stock",
+            "simulated_current_stock",
+            "inventory_status"
+        ]
+    )
+
+    if inventory is not None:
+        st.subheader("Inventory Risk Distribution")
+
+        status_counts = inventory["inventory_status"].value_counts()
+
+        chart_data = pd.DataFrame({"Products": status_counts})
+        st.bar_chart(chart_data)
+
+        st.subheader("Inventory Details")
+        st.dataframe(inventory, use_container_width=True)
 st.divider()
 
-st.header("Machine Learning - Feature Importance")
-
-feature_path = DATA_PATH / "feature_importance.csv"
-
-if feature_path.exists():
-     try:
-          feature_importance = pd.read_csv(feature_path)
-     except Exception as e:
-          st.error(f"Unable to load feature importance data: {e}")
-          st.stop()
-     required_columns = ["Feature", "Importance"]
-
-     if not all(column in feature_importance.columns for column in required_columns):
-      st.error("Feature importance data is missing required columns.")
-      st.stop()
-     st.bar_chart(
-        feature_importance.set_index("Feature")["Importance"]
-    )
-
-     st.dataframe(
-        feature_importance,
-        use_container_width=True
-    )
-else:
-    st.warning("Feature importance data not found.")
-st.divider()
-
-st.header("Model Performance Comparison")
-
-metrics_path = DATA_PATH / "model_metrics.csv"
-
-if metrics_path.exists():
-    try:
-      metrics = pd.read_csv(metrics_path)
-    except Exception as e:
-     st.error(f"Unable to load model metrics: {e}")
-     st.stop()
-    required_columns = ["Model", "MAE", "RMSE"]
-
-    if not all(column in metrics.columns for column in required_columns):
-      st.error("Model metrics data is missing required columns.")
-      st.stop()
-    col1, col2 = st.columns(2)
-
-    for _, row in metrics.iterrows():
-        with col1 if row["Model"] == "Baseline" else col2:
-            st.subheader(row["Model"])
-            st.metric("MAE", round(row["MAE"], 4))
-            st.metric("RMSE", round(row["RMSE"], 4))
-
-    st.dataframe(metrics, use_container_width=True)
-
-else:
-    st.warning("Model metrics file not found.")
-st.divider()
-
-st.header("28-Day Sales Forecast")
-
-forecast_path = DATA_PATH / "sales_forecast.csv"
-
-if forecast_path.exists():
-    try:
-       forecast = pd.read_csv(forecast_path)
-    except Exception as e:
-     st.error(f"Unable to load sales forecast data: {e}")
-     st.stop()
-    required_columns = ["item_id", "date", "actual", "prediction"]
-
-    if not all(column in forecast.columns for column in required_columns):
-      st.error("Sales forecast data is missing required columns.")
-      st.stop()
-    forecast["date"] = pd.to_datetime(forecast["date"])
-
-    daily_forecast = forecast.groupby("date").agg(
-        Actual_Sales=("actual", "sum"),
-        Predicted_Sales=("prediction", "sum")
-    )
-
-    st.line_chart(daily_forecast)
-    st.subheader("Individual Product Forecast")
-
-    selected_product = st.selectbox(
-    "Select a Product",
-    forecast["item_id"].unique()
+st.caption(
+    "FoodWise AI | AI-Powered Demand Forecasting & Inventory Intelligence"
 )
 
-    product_forecast = forecast[
-    forecast["item_id"] == selected_product
-].set_index("date")
-
-    st.line_chart(
-    product_forecast[["actual", "prediction"]]
+st.caption(
+    "Built with Python, Pandas, Scikit-learn and Streamlit"
 )
-    st.subheader("Forecast Data")
-    st.dataframe(forecast, use_container_width=True)
-
-else:
-    st.warning("Sales forecast file not found.")
