@@ -193,20 +193,31 @@ elif page == "Inventory Analysis":
     )
 
     if inventory is not None:
-        st.subheader("Inventory Risk Distribution")
+        status_filter = st.selectbox(
+    "Filter by Inventory Status",
+    ["All", "Understock Risk", "Overstock Risk", "Balanced"]
+)
 
-        status_counts = inventory["inventory_status"].value_counts()
+    if status_filter != "All":
+     filtered_inventory = inventory[
+        inventory["inventory_status"] == status_filter
+    ]
+    else:
+        filtered_inventory = inventory.copy()
+    st.subheader("Inventory Risk Distribution")
 
-        chart_data = pd.DataFrame({"Products": status_counts})
-        st.bar_chart(chart_data)
+    status_counts = filtered_inventory["inventory_status"].value_counts()
 
-        st.subheader("Inventory Details")
-        st.dataframe(inventory, use_container_width=True)
-        st.download_button(
-    label="Download Inventory Report",
-    data=inventory.to_csv(index=False).encode("utf-8"),
-    file_name="foodwise_inventory_report.csv",
-    mime="text/csv"
+    chart_data = pd.DataFrame({"Products": status_counts})
+    st.bar_chart(chart_data)
+
+    st.subheader("Inventory Details")
+    st.dataframe(filtered_inventory, use_container_width=True)
+    st.download_button(
+     label="Download Inventory Report",
+     data=inventory.to_csv(index=False).encode("utf-8"),
+     file_name="foodwise_inventory_report.csv",
+     mime="text/csv"
 )
 st.divider()
 
