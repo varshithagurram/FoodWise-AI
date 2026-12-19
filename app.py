@@ -66,6 +66,10 @@ def load_data(filename, required_columns):
 if page == "Dashboard Overview":
 
     st.header("Dashboard Overview")
+    st.caption(
+    "Monitor product inventory risks and explore the latest "
+    "28-day sales demand forecasts in one place."
+)
 
     inventory = load_data(
         "inventory_analysis.csv",
@@ -88,6 +92,34 @@ if page == "Dashboard Overview":
             "Balanced",
             (inventory["inventory_status"] == "Balanced").sum()
         )
+    st.divider()
+    st.subheader("Sales Forecast Highlights")
+
+    forecast = load_data(
+        "sales_forecast.csv",
+        ["item_id", "date", "actual", "prediction"]
+    )
+
+    if forecast is not None:
+        forecast["date"] = pd.to_datetime(forecast["date"])
+
+        total_forecast = forecast["prediction"].sum()
+
+        daily_sales = forecast.groupby("date")["prediction"].sum()
+
+        average_daily_forecast = daily_sales.mean()
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Total Forecasted Sales",
+            f"{total_forecast:,.0f}"
+        )
+
+        col2.metric(
+            "Average Daily Forecast",
+            f"{average_daily_forecast:,.0f}"
+        )
 
     st.info("Use the sidebar to explore forecasting, model performance and inventory analysis.")
 
@@ -95,6 +127,10 @@ if page == "Dashboard Overview":
 elif page == "Sales Forecasting":
 
     st.header("28-Day Sales Forecast")
+    st.caption(
+    "Explore predicted sales for the next 28 days "
+    "and compare them with actual sales."
+)
 
     forecast = load_data(
         "sales_forecast.csv",
@@ -137,6 +173,10 @@ elif page == "Sales Forecasting":
 elif page == "Model Performance":
 
     st.header("Model Performance Comparison")
+    st.caption(
+    "Compare forecasting accuracy between the baseline "
+    "and Random Forest models. Lower MAE and RMSE indicate better performance."
+)
 
     metrics = load_data(
         "model_metrics.csv",
@@ -180,7 +220,10 @@ elif page == "Model Performance":
 elif page == "Inventory Analysis":
 
     st.header("Inventory Risk Analysis")
-
+    st.caption(
+    "Note: Inventory risk categories are based on simulated stock "
+    "levels and forecasted demand, not actual store inventory records."
+)
     inventory = load_data(
         "inventory_analysis.csv",
         [
