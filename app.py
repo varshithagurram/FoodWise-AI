@@ -16,7 +16,8 @@ page = st.sidebar.radio(
         "Dashboard Overview",
         "Sales Forecasting",
         "Model Performance",
-        "Inventory Analysis"
+        "Inventory Analysis",
+        "Custom Dataset"
     ]
 )
 st.sidebar.markdown("---")
@@ -262,6 +263,127 @@ elif page == "Inventory Analysis":
      file_name="foodwise_inventory_report.csv",
      mime="text/csv"
 )
+elif page == "Custom Dataset":
+
+    st.header("Custom Dataset Upload")
+
+    st.write(
+        "Upload your own historical sales dataset "
+        "to use FoodWise AI with different products."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload Sales Dataset (CSV)",
+        type=["csv"]
+    )
+
+    
+    if uploaded_file is not None:
+        try:
+            custom_data = pd.read_csv(uploaded_file)
+
+            required_columns = ["date", "item_id", "sales"]
+
+            missing_columns = [
+                col for col in required_columns
+                if col not in custom_data.columns
+            ]
+
+            if missing_columns:
+                st.error(
+                    f"Missing required columns: {missing_columns}"
+                )
+            else:
+                custom_data["sales"] = pd.to_numeric(
+                    custom_data["sales"],
+                    errors="coerce"
+                )
+                custom_data["date"] = pd.to_datetime(
+                    custom_data["date"],
+                    errors="coerce"
+                )
+
+                if custom_data["date"].isna().any():
+                    st.error("Dataset contains invalid or missing dates.")
+                else:
+                    if (
+                        custom_data["sales"].isna().any()
+                        or (custom_data["sales"] < 0).any()
+                        or custom_data["item_id"].isna().any()
+                    ):
+                        st.error(
+                            "Sales must contain valid, non-negative numbers,"
+                            "and item IDs must not be missing."
+                        )
+                    else:
+                            if custom_data.duplicated(
+                             subset=["date", "item_id"]
+                            ).any():
+                              st.warning(
+                                "Duplicate date and item ID records found."
+                            )
+                            else:
+                                product_counts = custom_data.groupby(
+                                "item_id"
+                            )["date"].nunique()
+
+                            insufficient_products = product_counts[
+                                product_counts < 28
+                            ]
+
+                            if not insufficient_products.empty:
+                                   st.warning(
+                                      f"{len(insufficient_products)} products have fewer "
+                                     "than 28 days of sales history. "
+                                      "More historical data is recommended for forecasting."
+                                       ) 
+                            st.success("Dataset uploaded successfully!")
+
+                            st.subheader("Dataset Preview")
+                            st.dataframe(
+                                custom_data.head(10),
+                                use_container_width=True
+                                 )
+
+                            st.write(
+                                "Dataset Shape:",
+                                custom_data.shape
+                            )
+                            st.write(
+                              "Date Range:",
+                               f"{custom_data['date'].min().date()} to "
+                               f"{custom_data['date'].max().date()}"
+                                 )
+                            st.write(
+                              "Unique Products:",
+                               custom_data["item_id"].nunique()
+                                )  
+                            st.write(
+                                "Total Sales:",
+                                 custom_data["sales"].sum()
+                                   ) 
+                            daily_sales = custom_data.groupby("date")["sales"].sum()
+
+                            st.subheader("Daily Sales Trend")
+                            st.line_chart(daily_sales)  
+                            product_sales = (
+                           custom_data.groupby("item_id")["sales"]
+                           .sum()
+                         .sort_values(ascending=False)
+                          .head(10)
+                            )
+
+                            st.subheader("Top 10 Products by Sales")
+                            st.bar_chart(product_sales) 
+                            st.download_button(
+                            label="Download Uploaded Dataset",
+                            data=custom_data.to_csv(index=False),
+                            file_name="foodwise_custom_dataset.csv",
+                             mime="text/csv"
+                            )        
+        except Exception as e:
+            st.error(f"Unable to read the uploaded CSV: {e}")
+
 st.divider()
 
 st.caption(
