@@ -1,7 +1,8 @@
 import streamlit as st
 import pandas as pd
 from pathlib import Path
-
+from src.models.custom_model import train_custom_model
+from src.models.custom_forecast import generate_custom_forecast
 st.set_page_config(
     page_title="FoodWise AI",
     page_icon="📊",
@@ -374,7 +375,64 @@ elif page == "Custom Dataset":
                             )
 
                             st.subheader("Top 10 Products by Sales")
-                            st.bar_chart(product_sales) 
+                            st.bar_chart(product_sales)
+                            st.subheader("Custom Machine Learning Model")
+
+                            if st.button("Train Custom Forecasting Model"):
+
+                               try:
+                                  model, metrics = train_custom_model(custom_data)
+
+                                  st.success("Custom model trained successfully!")
+
+                                  st.write("Mean Absolute Error (MAE):", round(metrics["MAE"], 2))
+                                  st.write("Root Mean Squared Error (RMSE):", round(metrics["RMSE"], 2))
+                                  forecast_data = generate_custom_forecast(
+                                      model,
+                                      custom_data,
+                                      forecast_days=28
+                                   )
+
+                                  if forecast_data.empty:
+                                      st.warning(
+                                              "No forecasts generated. "
+                                               "Each product needs at least 28 days of history."
+                                          )
+                                  else:
+                                       st.subheader("28-Day Custom Sales Forecast")
+
+                                       st.dataframe(
+                                                  forecast_data,
+                                              use_container_width=True
+                                        )
+                                       st.write(
+                                         "Average Predicted Daily Sales:",
+                                          round(forecast_data["predicted_sales"].mean(), 2)
+                                          )
+
+                                       st.write(
+                                           "Total Predicted Sales (28 Days):",
+                                              round(forecast_data["predicted_sales"].sum(), 2)
+                                       )
+                                       st.download_button(
+                                              label="Download Custom Forecast",
+                                                  data=forecast_data.to_csv(index=False),
+                                          file_name="foodwise_custom_forecast.csv",
+                                           mime="text/csv"
+                                         )
+
+                                       st.line_chart(
+                                               forecast_data.pivot(
+                                             index="date",
+                                              columns="item_id",
+                                               values="predicted_sales"
+                                             )
+                                       )
+                               except ValueError as e:
+                                  st.error(str(e))
+
+                               except Exception as e:
+                                  st.error(f"Model training failed: {e}") 
                             st.download_button(
                             label="Download Uploaded Dataset",
                             data=custom_data.to_csv(index=False),
